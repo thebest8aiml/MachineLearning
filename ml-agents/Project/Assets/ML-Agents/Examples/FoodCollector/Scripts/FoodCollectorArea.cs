@@ -15,10 +15,6 @@ public class FoodCollectorArea : Area
     public List<GameObject> foods;
     public float timer;
 
-    public void Start()
-    {
-        Time.timeScale = 1.0f;
-    }
     public void Update()
     {
         timer += Time.deltaTime;

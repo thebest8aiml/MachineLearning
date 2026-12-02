@@ -36,7 +36,7 @@ import re
 CONFIG_DIR = "data/experiments/configs/foodCollector/foodCollector_generated"
 RESULTS_DIR = "results"
 
-ENV_PATH = None
+ENV_PATH = "C:\\Users\\ADMIN\\Unity Builds\\FoodCollector\\UnityEnvironment.exe"
 TIMEOUT_WAIT = 300
 
 def process_tree_rss(process):
@@ -95,7 +95,7 @@ def run_one(yaml_path):
         cmd.append("--force")
 
     if ENV_PATH:
-        cmd += [f"--env={ENV_PATH}", "--no-graphics"]
+        cmd += [f"--env={ENV_PATH}", "--no-graphics", "--num-envs=4", "--time-scale=5"]
 
     if not ENV_PATH:
         input(f"\n[{run_id}] Make sure Unity is NOT in play mode, then press Enter to start. " f"When you see 'Listening on port', press Play \n")
@@ -107,6 +107,9 @@ def run_one(yaml_path):
     connected_at = []
 
     def read_output():
+        if process.stdout is None:
+            return
+
         for line in process.stdout:
             print(line, end="")
             if not connected_at and "Connected to Unity environment" in line:
