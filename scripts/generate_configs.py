@@ -16,6 +16,10 @@ OUTPUT_DIRS = {
 
 CSV_FILE = "data/experiments/experiments.csv"
 
+# False: a config file that already exists is left alone, so configs of runs
+# you already did are never changed. True: regenerate everything from the template.
+OVERWRITE = False
+
 # placeholder in the template -> (column in experiments.csv, default value)
 # default None = the column is required.
 # The defaults are the values the template used before these placeholders
@@ -78,6 +82,10 @@ with open(CSV_FILE) as csv_file:
         output_dir = OUTPUT_DIRS[game]
         os.makedirs(output_dir, exist_ok=True)
         output_path = os.path.join(output_dir, f"{row['run_id']}.yaml")
+
+        if os.path.exists(output_path) and not OVERWRITE:
+            print(f"Exists, kept as it is: {output_path} (set OVERWRITE = True to regenerate)")
+            continue
 
         with open(output_path, "w") as output:
             output.write(config)
