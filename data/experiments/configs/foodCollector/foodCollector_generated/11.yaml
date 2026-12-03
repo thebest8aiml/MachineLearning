@@ -14,7 +14,7 @@ behaviors:
       reward_signal_steps_per_update: 10.0
     network_settings:
       normalize: false
-      hidden_units: 128 
+      hidden_units: 128
       num_layers: 1
       vis_encode_type: simple
     reward_signals:
@@ -24,5 +24,8 @@ behaviors:
     keep_checkpoints: 5
     max_steps: 500000
     time_horizon: 64
-    summary_freq: 60000
+    summary_freq: 10000
     threaded: false
+
+env_settings:
+  seed: -1

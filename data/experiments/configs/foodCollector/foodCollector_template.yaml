@@ -4,8 +4,8 @@ behaviors:
     hyperparameters:
       learning_rate: PLACEHOLDER_LR
       learning_rate_schedule: constant
-      batch_size: 256
-      buffer_size: 2048
+      batch_size: PLACEHOLDER_BS
+      buffer_size: PLACEHOLDER_BUF
       buffer_init_steps: 0
       tau: 0.005
       steps_per_update: 10.0
@@ -15,7 +15,7 @@ behaviors:
     network_settings:
       normalize: false
       hidden_units: PLACEHOLDER_HU
-      num_layers: 1
+      num_layers: PLACEHOLDER_LAYERS
       vis_encode_type: simple
     reward_signals:
       extrinsic:
@@ -24,5 +24,8 @@ behaviors:
     keep_checkpoints: 5
     max_steps: PLACEHOLDER_STEPS
     time_horizon: 64
-    summary_freq: 60000
+    summary_freq: 10000
     threaded: false
+
+env_settings:
+  seed: PLACEHOLDER_SEED
