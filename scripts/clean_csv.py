@@ -22,7 +22,7 @@ Usage:
 import math
 from os import PathLike
 import sys
-from typing import Any
+from typing import Any, Literal
 import pandas as pd
 
 
@@ -47,7 +47,7 @@ TEXT = {"game", "trainer", "gpu_model", "operating_system", "neural_network_type
 		"date", "run_id"}
 
 
-def timespan_to_seconds(txt: Any | str | float) -> float:
+def timespan_to_seconds(txt: Any | str) -> float:
 	if pd.isna(txt) or not str(txt).strip():
 		return math.nan
 	

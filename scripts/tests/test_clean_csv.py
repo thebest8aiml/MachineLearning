@@ -55,9 +55,16 @@ def test_main(tmp_path: Path):
 
 def test_timespan_to_seconds():
 	# Test various valid timespan formats
-	assert clean_csv.timespan_to_seconds("1.02:03:04") == 1 * 86400 + 2 * 3600 + 3 * 60 + 4
 	assert clean_csv.timespan_to_seconds("02:03:04") == 2 * 3600 + 3 * 60 + 4
+	assert clean_csv.timespan_to_seconds("1.02:03:04") == 1 * 86400 + 2 * 3600 + 3 * 60 + 4
 	assert clean_csv.timespan_to_seconds("00:00:00") == 0
+	assert clean_csv.timespan_to_seconds("1.99:59:59") == 1 * 86400 + 99 * 3600 + 59 * 60 + 59
+	assert clean_csv.timespan_to_seconds("00:00:00.123") == pytest.approx(0.123)
+	assert clean_csv.timespan_to_seconds("1.00:00:00.456") == pytest.approx(86400.456)
+
+	# Check that all outputs are of the float type
+	assert isinstance(clean_csv.timespan_to_seconds("1.02:03:04"), float)
+	assert isinstance(clean_csv.timespan_to_seconds("02:03:04"), float)
 
 	# Test variants
 	assert clean_csv.timespan_to_seconds("") != clean_csv.timespan_to_seconds("00:00:00")
@@ -73,3 +80,63 @@ def test_timespan_to_seconds():
 	# Test invalid formats
 	assert math.isnan(clean_csv.timespan_to_seconds("invalid"))
 	assert math.isnan(clean_csv.timespan_to_seconds(object()))
+	assert math.isnan(clean_csv.timespan_to_seconds("1.00:1.00:1.00"))
+	assert math.isnan(clean_csv.timespan_to_seconds("00:00:00:00"))
+
+	# Test how weird inputs are handled
+	assert math.isnan(clean_csv.timespan_to_seconds(123.456))
+	assert math.isnan(clean_csv.timespan_to_seconds("123.456"))
+	assert math.isnan(clean_csv.timespan_to_seconds("123:456"))
+
+
+@pytest.mark.parametrize("prefix", ["run_", "experiment_", "test_"])
+def test_clean_applies_prefix_when_run_id_is_missing(prefix: str):
+	input_dataframe = pd.DataFrame({
+		"session": [0, 0, 1],
+		"date": ["2024-01-01", "2024-01-01", "2024-01-02"],
+	})
+
+	output_dataframe = clean_csv.clean(input_dataframe, prefix=prefix)
+
+	assert output_dataframe["run_id"].tolist() == [f"{prefix}1", f"{prefix}2"]
+	assert output_dataframe["n_rows"].tolist() == [2, 1]
+
+
+@pytest.mark.parametrize(
+	"input_dataframe, expected_run_ids, expected_n_rows",
+	[
+		pytest.param(
+			pd.DataFrame({
+				"session": [0, 0, 1],
+				"run_id": ["run_a", "run_a", "run_b"],
+				"date": ["2024-01-01", "2024-01-01", "2024-01-02"],
+				"agentID": [0, 1, 0],
+				"currtime": [10.0, 12.0, 5.0],
+				"final_reward": [0.1, 0.3, 1.0],
+			}),
+			["run_a", "run_b"],
+			[2, 1],
+			id="two-runs-with-run-ids",
+		),
+		pytest.param(
+			pd.DataFrame({
+				"session": [2, 1, 2],
+				"run_id": ["later", "first", "later"],
+				"date": ["2024-01-02", "2024-01-01", "2024-01-02"],
+				"currtime": [3.0, 5.0, 7.0],
+			}),
+			["first", "later"],
+			[1, 2],
+			id="sorted-sessions",
+		),
+	],
+)
+def test_clean_summarises_different_dataframes(
+	input_dataframe: pd.DataFrame,
+	expected_run_ids: list[str],
+	expected_n_rows: list[int],
+):
+	output_dataframe = clean_csv.clean(input_dataframe)
+
+	assert output_dataframe["run_id"].tolist() == expected_run_ids
+	assert output_dataframe["n_rows"].tolist() == expected_n_rows
