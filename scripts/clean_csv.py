@@ -149,16 +149,7 @@ def clean(df: pd.DataFrame, prefix: str = DEFAULT_PREFIX) -> pd.DataFrame:
 	return result
 
 
-if __name__ == "__main__":
-	
-	if len(sys.argv) < 2:
-		print(__doc__)
-		sys.exit(1)
-
-	src = sys.argv[1]
-	dst = sys.argv[2] if len(sys.argv) > 2 else src.rsplit(".", 1)[0] + "_clean.csv"
-	prefix = sys.argv[3] if len(sys.argv) > 3 else DEFAULT_PREFIX
-
+def main(src: str, dst: str, prefix: str = DEFAULT_PREFIX) -> None:
 	raw = load(src)
 	result = clean(raw, prefix)
 
@@ -168,3 +159,15 @@ if __name__ == "__main__":
 	print("Rows per run: ", result["n_rows"].tolist())
 	if "training_time_sec" in result:
 		print("Training time (s):", [round(t) for t in result["training_time_sec"]])
+
+
+if __name__ == "__main__":
+	if len(sys.argv) < 2:
+		print(__doc__)
+		sys.exit(1)
+
+	src = sys.argv[1]
+	dst = sys.argv[2] if len(sys.argv) > 2 else src.rsplit(".", 1)[0] + "_clean.csv"
+	prefix = sys.argv[3] if len(sys.argv) > 3 else DEFAULT_PREFIX
+
+	main(src, dst, prefix)

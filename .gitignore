@@ -1,7 +1,7 @@
 data/runs.db
 *.db
 
-
+__pycache__/
 
 # This .gitignore file should be placed at the root of your Unity project directory
 #
