@@ -11,8 +11,6 @@ public class FoodCollectorSettings : MonoBehaviour
 
     public int totalScore;
     public Text scoreText;
-
-
     StatsRecorder m_Recorder;
 
     public void Awake()
@@ -54,5 +52,13 @@ public class FoodCollectorSettings : MonoBehaviour
         {
             m_Recorder.Add("TotalScore", totalScore);
         }
+    }
+
+    public static string GetArg(string name, string fallback)
+    {
+        var args = System.Environment.GetCommandLineArgs();
+        for (int i = 0; i < args.Length - 1; i++)
+            if (args[i] == name) return args[i + 1];
+        return fallback;
     }
 }

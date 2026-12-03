@@ -47,27 +47,31 @@ public class FoodCollectorAgent : Agent
     public int agentID;
     private Stopwatch stopwatch = new Stopwatch();
     public int foodCount = 0, poisonCount = 0;
-    public static int num = -21;
-    float m_LastEpisodeReward;
     float m_EpisodeStartTime = 0;
     EnvironmentParameters m_ResetParams;
+    int m_EpisodeIdx = -1;
+    float m_EpisodeReward;
+    int m_Decisions;
 
     public override void OnActionReceived(ActionBuffers actionBuffers)
     {
-        if(!dead)
+        m_Decisions++;
+        if (dead) return;
+
+        life -= 0.05f;
+        //Reward(0.01f);
+        if (life <= 0)
         {
-            life -= 0.05f;
-            //AddReward(0.01f);
-            if (life <= 0) Die();
-            MoveAgent(actionBuffers);
+            Die();
+            return;
         }
-        m_LastEpisodeReward = GetCumulativeReward();
+        MoveAgent(actionBuffers);
     }
     public void Die()
     {
         gameObject.GetComponentInChildren<Renderer>().material = badMaterial;
         dead = true;
-        AddReward(-10f);
+        Reward(-10f);
         m_MyArea.CheckAllDead();
     }
     public void Start()
@@ -260,14 +264,15 @@ public class FoodCollectorAgent : Agent
 
     public override void OnEpisodeBegin()
     {
-        num += 1;
-        Debug.Log("yo " + num);
-        if (num >= 0)
-            WriteDataToCSV();
+        if (m_Decisions > 0) WriteDataToCSV();
+        m_EpisodeIdx++;
+        m_EpisodeReward = 0f;
+        m_Decisions = 0;
 
         Unfreeze();
         Unpoison();
         Unsatiate();
+        maxLife = baseMaxLife;
         life = maxLife;
         dead = false;
         m_Shoot = false;
@@ -289,7 +294,7 @@ public class FoodCollectorAgent : Agent
     }
 
     static readonly string[] Header = {
-    "area_id", "agent_id", "game", "date", "agentID", "final_reward", "trainer", "max_steps", "learning_rate",
+    "run_id", "episode_id", "area_id", "agent_id", "game", "date", "time_unix_ms", "agentID", "final_reward","decisions","trainer", "max_steps", "learning_rate",
     "beta", "epsilon", "lambda", "num_epoch", "gamma", "strength", "batch_size", "buffer_size",
     "hidden_units", "num_layers", "cpu_cores", "total_processor_time", "ram_mb", "working_set_b",
     "private_memory_b", "gpu_model", "time_sec", "peak_ram_b", "avg_ram_mb", "steps_to_90pct",
@@ -300,12 +305,17 @@ public class FoodCollectorAgent : Agent
     {
         Dictionary<string, string> entry = new Dictionary<string, string>();
 
+        string run_id = FoodCollectorSettings.GetArg("--run-id", "editor");
+
+        entry.Add("run_id", run_id);
+        entry.Add("episode_id", m_EpisodeIdx.ToString());
         entry.Add("area_id", area.GetComponent<FoodCollectorArea>().areaID.ToString());
         entry.Add("agent_id", agentID.ToString());
         entry.Add("game", "FoodCollector");
         entry.Add("date", System.DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
         entry.Add("agentID", agentID.ToString());
-        entry.Add("final_reward", m_LastEpisodeReward.ToString("F4", System.Globalization.CultureInfo.InvariantCulture));
+        entry.Add("final_reward", m_EpisodeReward.ToString("F4", System.Globalization.CultureInfo.InvariantCulture));
+        entry.Add("decisions", m_Decisions.ToString());
         entry.Add("food_eaten", foodCount.ToString());
         entry.Add("poison_eaten", poisonCount.ToString());
         entry.Add("final_size", model.transform.localScale.x.ToString("F3", System.Globalization.CultureInfo.InvariantCulture));
@@ -318,6 +328,7 @@ public class FoodCollectorAgent : Agent
         entry.Add("gpu_model", SystemInfo.graphicsDeviceName);
         entry.Add("operating_system", SystemInfo.operatingSystem);
         entry.Add("time_sec", (Time.time - m_EpisodeStartTime).ToString("F2", System.Globalization.CultureInfo.InvariantCulture));
+        entry.Add("time_unix_ms", System.DateTimeOffset.UtcNow.ToUnixTimeMilliseconds().ToString());
         //change the next few values manually. The alternative is to read the value directly from the yaml file which is a pain. To do it conveniently you'd need a library called YamlDotNet.
         //the default values are that of the worm. Find your agents corresponding config file in ml-agents/config.
 
@@ -341,7 +352,8 @@ public class FoodCollectorAgent : Agent
         entry.Add("max_steps", "2000000");
         entry.Add("currtime", stopwatch.Elapsed.ToString());
 
-        var csvPath = System.IO.Path.Combine(Application.persistentDataPath, "FoodCollectorData.csv");
+        var pid = System.Diagnostics.Process.GetCurrentProcess().Id;
+        var csvPath = System.IO.Path.Combine(Application.persistentDataPath, $"FoodCollectorData_{run_id}_pid{pid}.csv");
         bool newFile = !System.IO.File.Exists(csvPath);
 
         using (var writer = new System.IO.StreamWriter(csvPath, true))
@@ -384,12 +396,13 @@ public class FoodCollectorAgent : Agent
 
     void OnCollisionEnter(Collision collision)
     {
+        if(dead) return;
         if (collision.gameObject.CompareTag("food"))
         {
             Satiate();
             collision.gameObject.GetComponent<FoodLogic>().OnEaten();
             foodCount += 1;
-            AddReward(2f);
+            Reward(2f);
             if (contribute)
             {
                 m_FoodCollecterSettings.totalScore += 1;
@@ -400,7 +413,7 @@ public class FoodCollectorAgent : Agent
             Poison();
             collision.gameObject.GetComponent<FoodLogic>().OnEaten();
             poisonCount += 1;
-            AddReward(-1f);
+            Reward(-1f);
             if (contribute)
             {
                 m_FoodCollecterSettings.totalScore -= 1;
@@ -423,5 +436,10 @@ public class FoodCollectorAgent : Agent
     {
         SetLaserLengths();
         SetAgentScale();
+    }
+    void Reward(float r)
+    {
+        AddReward(r);
+        m_EpisodeReward += r;
     }
 }
